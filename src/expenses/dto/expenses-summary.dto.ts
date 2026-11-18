@@ -25,9 +25,11 @@ export interface ExpenseSummaryDto {
   debtors: ExpenseSummaryDetailDto[];
   creditors: ExpenseSummaryDetailDto[];
   chart: ChartDto;
-  budget: number;
-  total: number;
-  percent: number;
+  membership: {
+    budget: number;
+    total: number;
+    percent: number;
+  };
 }
 
 export interface ExpenseProcessed {

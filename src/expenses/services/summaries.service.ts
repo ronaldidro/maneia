@@ -66,9 +66,7 @@ export class SummariesService {
       debtors,
       creditors,
       chart: this.getChartData(dayExpenses),
-      budget: membership.budget,
-      total: membership.total,
-      percent: membership.percent,
+      membership,
     };
   }
 
