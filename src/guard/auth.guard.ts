@@ -1,4 +1,3 @@
-import { IS_PUBLIC_KEY } from '@/decorator/public.decorator';
 import {
   CanActivate,
   ExecutionContext,
@@ -7,8 +6,11 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { UsersService } from '@/users/users.service';
+import { I18nService } from '@nestjs/i18n';
 import { Request } from 'express';
+import { IS_PUBLIC_KEY } from '@/decorator/public.decorator';
+import { WITH_NOTIFICATIONS_KEY } from '@/decorator/notifications.decorator';
+import { UsersService } from '@/users/users.service';
 
 interface AuthToken {
   sub: string;
@@ -21,6 +23,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly usersService: UsersService,
+    private readonly i18nService: I18nService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -35,18 +38,22 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
     const token = this.extractToken(request);
 
-    if (!token) throw new UnauthorizedException('Token not found');
+    if (!token)
+      throw new UnauthorizedException(this.i18nService.t('auth.tokenNotFound'));
 
-    try {
-      const payload = await this.jwtService.verifyAsync<AuthToken>(token);
-      const user = await this.usersService.findOne(payload.sub);
+    const withNotifications =
+      this.reflector.getAllAndOverride<boolean>(WITH_NOTIFICATIONS_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) || false;
 
-      if (!user) throw new UnauthorizedException('User not found');
+    const payload = await this.jwtService.verifyAsync<AuthToken>(token);
+    const user = await this.usersService.findOne(
+      payload.sub,
+      withNotifications,
+    );
 
-      request.user = user;
-    } catch (error) {
-      throw new UnauthorizedException(error);
-    }
+    request.user = user;
 
     return true;
   }

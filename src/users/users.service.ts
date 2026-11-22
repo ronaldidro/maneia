@@ -59,8 +59,8 @@ export class UsersService {
     });
   }
 
-  async findOne(id: string): Promise<User | null> {
-    return await this.repository
+  async findOne(id: string, withNotifications: boolean = false): Promise<User> {
+    const builder = this.repository
       .createQueryBuilder('user')
       .select([
         'user.id',
@@ -70,14 +70,22 @@ export class UsersService {
         'user.password',
         'user.role',
       ])
-      .loadRelationCountAndMap(
+      .where('user.id = :id', { id });
+
+    if (withNotifications)
+      builder.loadRelationCountAndMap(
         'user.notificationsCount',
         'user.notifications',
         'notification',
         (qb) => qb.where('notification.isRead = :isRead', { isRead: false }),
-      )
-      .where('user.id = :id', { id })
-      .getOne();
+      );
+
+    const user = await builder.getOne();
+
+    if (!user)
+      throw new NotFoundException(this.i18nService.t('users.notFound'));
+
+    return user;
   }
 
   async findBy(key: keyof User, value: string): Promise<User | null> {
@@ -125,8 +133,6 @@ export class UsersService {
   async remove(id: string, currentUser: User): Promise<DeleteResult> {
     const user = await this.findOne(id);
 
-    if (!user)
-      throw new NotFoundException(this.i18nService.t('users.notFound'));
     this.authService.checkAbility(currentUser, Action.Delete, user);
 
     return await this.repository.softDelete(id);
