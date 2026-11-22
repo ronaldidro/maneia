@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { I18nService } from '@nestjs/i18n';
 import * as bcrypt from 'bcrypt';
 import {
   AbilityBuilder,
@@ -41,18 +42,26 @@ export class AuthService {
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly i18nService: I18nService,
   ) {}
 
   async signIn(email: string, pass: string): Promise<{ accessToken: string }> {
     const user = await this.usersService.findBy('email', email);
 
-    if (!user) throw new UnauthorizedException();
-
-    const isMatch = await bcrypt.compare(pass, user.password);
-
-    if (!isMatch) throw new UnauthorizedException();
+    if (!user || !(await this.comparePassword(pass, user.password))) {
+      throw new UnauthorizedException(this.i18nService.t('auth.unauthorized'));
+    }
 
     return { accessToken: await this.jwtService.signAsync({ sub: user.id }) };
+  }
+
+  async comparePassword(password: string, encrypted: string): Promise<boolean> {
+    return await bcrypt.compare(password, encrypted);
+  }
+
+  async hashedPassword(password: string): Promise<string> {
+    const salt = await bcrypt.genSalt();
+    return await bcrypt.hash(password, salt);
   }
 
   checkAbility(user: User, action: Action, subject: Subjects): void {
