@@ -1,3 +1,4 @@
+import { t } from '@nestjs/i18n';
 import { Entity, Column, OneToMany } from 'typeorm';
 import { Exclude, Expose } from 'class-transformer';
 import { BaseEntity } from '@/common/base.entity';
@@ -51,6 +52,11 @@ export class User extends BaseEntity {
   @Expose()
   get fullName(): string {
     return `${this.firstName} ${this.lastName}`;
+  }
+
+  @Expose()
+  get status(): string {
+    return this.deletedAt ? t('users.deleted') : t('users.active');
   }
 
   get isAdmin(): boolean {

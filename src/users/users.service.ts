@@ -6,8 +6,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { I18nService } from '@nestjs/i18n';
 import { DeleteResult, Repository } from 'typeorm';
-import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from '@/users/dto/create-user.dto';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
 import { UsersQueryDto } from '@/users/dto/users-query.dto';
@@ -24,6 +24,8 @@ export class UsersService {
 
     @Inject(forwardRef(() => AuthService))
     private readonly authService: AuthService,
+
+    private readonly i18nService: I18nService,
   ) {}
 
   async create(createUserDto: CreateUserDto, currentUser: User): Promise<User> {
@@ -34,10 +36,12 @@ export class UsersService {
     return await this.repository.save(user);
   }
 
-  async findAll(query: UsersQueryDto): Promise<User[]> {
+  async findAll(query: UsersQueryDto, user: User): Promise<User[]> {
     let where = {};
+    let withDeleted = false;
 
     if (query.role) where = { role: query.role };
+    if (user.isAdmin) withDeleted = true;
 
     return await this.repository.find({
       select: {
@@ -47,8 +51,10 @@ export class UsersService {
         email: true,
         role: true,
         createdAt: true,
+        deletedAt: true,
       },
       where,
+      withDeleted,
       order: { createdAt: 'DESC' },
     });
   }
@@ -89,7 +95,8 @@ export class UsersService {
   ): Promise<User> {
     const user = await this.repository.preload({ id, ...updateUserDto });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user)
+      throw new NotFoundException(this.i18nService.t('users.notFound'));
 
     this.authService.checkAbility(currentUser, Action.Update, user);
 
@@ -100,12 +107,15 @@ export class UsersService {
     updatePasswordDto: UpdatePasswordDto,
     currentUser: User,
   ): Promise<User> {
-    const isMatch = await bcrypt.compare(
+    const isMatch = await this.authService.comparePassword(
       updatePasswordDto.current,
       currentUser.password,
     );
 
-    if (!isMatch) throw new UnprocessableEntityException('Incorrect password');
+    if (!isMatch)
+      throw new UnprocessableEntityException(
+        this.i18nService.t('users.invalidPassword'),
+      );
 
     currentUser.password = updatePasswordDto.renewed;
 
@@ -115,8 +125,8 @@ export class UsersService {
   async remove(id: string, currentUser: User): Promise<DeleteResult> {
     const user = await this.findOne(id);
 
-    if (!user) throw new NotFoundException('User not found');
-
+    if (!user)
+      throw new NotFoundException(this.i18nService.t('users.notFound'));
     this.authService.checkAbility(currentUser, Action.Delete, user);
 
     return await this.repository.softDelete(id);

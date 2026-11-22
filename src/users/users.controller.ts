@@ -35,8 +35,8 @@ export class UsersController {
   }
 
   @Get()
-  findAll(@Query() usersQuery: UsersQueryDto) {
-    return this.usersService.findAll(usersQuery);
+  findAll(@Query() usersQuery: UsersQueryDto, @CurrentUser() user: User) {
+    return this.usersService.findAll(usersQuery, user);
   }
 
   @Get(':id')
