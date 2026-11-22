@@ -5,12 +5,12 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 import { I18nService } from '@nestjs/i18n';
-import { DeleteResult, Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DeleteResult, Repository, UpdateResult } from 'typeorm';
 import { CreateUserDto } from '@/users/dto/create-user.dto';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
-import { UsersQueryDto } from '@/users/dto/users-query.dto';
+import { FindUserOptions, UsersQueryDto } from '@/users/dto/users-query.dto';
 import { UpdatePasswordDto } from '@/users/dto/update-password.dto';
 import { User } from '@/users/entities/user.entity';
 import { AuthService } from '@/auth/auth.service';
@@ -59,7 +59,10 @@ export class UsersService {
     });
   }
 
-  async findOne(id: string, withNotifications: boolean = false): Promise<User> {
+  async findOne(
+    id: string,
+    { withDeleted = false, withNotifications = false }: FindUserOptions = {},
+  ): Promise<User> {
     const builder = this.repository
       .createQueryBuilder('user')
       .select([
@@ -71,6 +74,8 @@ export class UsersService {
         'user.role',
       ])
       .where('user.id = :id', { id });
+
+    if (withDeleted) builder.withDeleted();
 
     if (withNotifications)
       builder.loadRelationCountAndMap(
@@ -101,12 +106,11 @@ export class UsersService {
     updateUserDto: UpdateUserDto,
     currentUser: User,
   ): Promise<User> {
-    const user = await this.repository.preload({ id, ...updateUserDto });
-
-    if (!user)
-      throw new NotFoundException(this.i18nService.t('users.notFound'));
+    const user = await this.findOne(id, { withDeleted: true });
 
     this.authService.checkAbility(currentUser, Action.Update, user);
+
+    this.repository.merge(user, updateUserDto);
 
     return await this.repository.save(user);
   }
@@ -136,5 +140,13 @@ export class UsersService {
     this.authService.checkAbility(currentUser, Action.Delete, user);
 
     return await this.repository.softDelete(id);
+  }
+
+  async restore(id: string, currentUser: User): Promise<UpdateResult> {
+    const user = await this.findOne(id, { withDeleted: true });
+
+    this.authService.checkAbility(currentUser, Action.Restore, user);
+
+    return await this.repository.restore(id);
   }
 }

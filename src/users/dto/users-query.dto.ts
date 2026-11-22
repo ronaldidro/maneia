@@ -7,3 +7,8 @@ export class UsersQueryDto extends QueryDto {
   @IsEnum(Role)
   role?: Role;
 }
+
+export interface FindUserOptions {
+  withDeleted?: boolean;
+  withNotifications?: boolean;
+}

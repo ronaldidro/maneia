@@ -6,19 +6,19 @@ import {
   Patch,
   Param,
   Delete,
-  ParseUUIDPipe,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from '@/users/users.service';
 import { CreateUserDto } from '@/users/dto/create-user.dto';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
 import { UsersQueryDto } from '@/users/dto/users-query.dto';
 import { UpdatePasswordDto } from '@/users/dto/update-password.dto';
-import { Roles } from '@/decorator/roles.decorator';
-import { Role } from '@/common/enum/role.enum';
-import { ApiBearerAuth } from '@nestjs/swagger';
-import { CurrentUser } from '@/decorator/user.decorator';
 import { User } from '@/users/entities/user.entity';
+import { Roles } from '@/decorator/roles.decorator';
+import { CurrentUser } from '@/decorator/user.decorator';
+import { Role } from '@/common/enum/role.enum';
+import { I18nUuidPipe } from '@/pipes/i18n-uuid.pipe';
 
 @ApiBearerAuth()
 @Controller('users')
@@ -40,7 +40,7 @@ export class UsersController {
   }
 
   @Get(':id')
-  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
+  findOne(@Param('id', I18nUuidPipe) id: string) {
     return this.usersService.findOne(id);
   }
 
@@ -54,7 +54,7 @@ export class UsersController {
 
   @Patch(':id')
   update(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', I18nUuidPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
     @CurrentUser() currentUser: User,
   ) {
@@ -64,9 +64,18 @@ export class UsersController {
   @Roles(Role.Admin)
   @Delete(':id')
   remove(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', I18nUuidPipe) id: string,
     @CurrentUser() currentUser: User,
   ) {
     return this.usersService.remove(id, currentUser);
+  }
+
+  @Roles(Role.Admin)
+  @Patch(':id/restore')
+  restore(
+    @Param('id', I18nUuidPipe) id: string,
+    @CurrentUser() currentUser: User,
+  ) {
+    return this.usersService.restore(id, currentUser);
   }
 }
