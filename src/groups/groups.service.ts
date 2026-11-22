@@ -106,11 +106,9 @@ export class GroupsService {
 
     this.authService.checkAbility(user, Action.Update, group);
 
-    const { name, discordWebhook, members } = updateGroupDto;
+    const { members, ...attributes } = updateGroupDto;
 
-    if (name) group.name = name;
-
-    group.discordWebhook = discordWebhook;
+    this.repository.merge(group, attributes);
 
     if (members) {
       group.memberships = members.concat(user.id).map((userId) => {
