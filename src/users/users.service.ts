@@ -61,7 +61,11 @@ export class UsersService {
 
   async findOne(
     id: string,
-    { withDeleted = false, withNotifications = false }: FindUserOptions = {},
+    {
+      withDeleted = false,
+      withNotifications = false,
+      withPassword = false,
+    }: FindUserOptions = {},
   ): Promise<User> {
     const builder = this.repository
       .createQueryBuilder('user')
@@ -70,12 +74,13 @@ export class UsersService {
         'user.firstName',
         'user.lastName',
         'user.email',
-        'user.password',
         'user.role',
       ])
       .where('user.id = :id', { id });
 
     if (withDeleted) builder.withDeleted();
+
+    if (withPassword) builder.addSelect('user.password');
 
     if (withNotifications)
       builder.loadRelationCountAndMap(

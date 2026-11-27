@@ -11,4 +11,5 @@ export class UsersQueryDto extends QueryDto {
 export interface FindUserOptions {
   withDeleted?: boolean;
   withNotifications?: boolean;
+  withPassword?: boolean;
 }

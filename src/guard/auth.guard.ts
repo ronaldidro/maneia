@@ -50,6 +50,7 @@ export class AuthGuard implements CanActivate {
     const payload = await this.jwtService.verifyAsync<AuthToken>(token);
     const user = await this.usersService.findOne(payload.sub, {
       withNotifications,
+      withPassword: true,
     });
 
     request.user = user;
