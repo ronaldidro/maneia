@@ -1,0 +1,7 @@
+{
+  "notFound": {
+    "one": "No se encontró pago",
+    "receipt": "No se encontró comprobante"
+  },
+  "unprocessableFile": "No se pudo subir el archivo"
+}

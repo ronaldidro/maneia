@@ -6,9 +6,15 @@ import { Payment } from '@/payments/entities/payment.entity';
 import { PaymentSubscriber } from '@/payments/payment.subscriber';
 import { ReportsModule } from '@/reports/reports.module';
 import { AuthModule } from '@/auth/auth.module';
+import { StorageModule } from '@/storage/storage.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Payment]), ReportsModule, AuthModule],
+  imports: [
+    TypeOrmModule.forFeature([Payment]),
+    ReportsModule,
+    AuthModule,
+    StorageModule,
+  ],
   controllers: [PaymentsController],
   providers: [PaymentSubscriber, PaymentsService],
   exports: [PaymentsService],

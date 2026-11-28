@@ -1,12 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import {
   Brackets,
   DataSource,
   DeepPartial,
   EntityManager,
   Repository,
+  UpdateResult,
 } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ConfigService } from '@nestjs/config';
+import { I18nService } from '@nestjs/i18n';
 import { CreatePaymentDto } from '@/payments/dto/create-payment.dto';
 import { PaymentsQueryDto } from '@/payments/dto/payments-query.dto';
 import { Payment } from '@/payments/entities/payment.entity';
@@ -18,6 +25,7 @@ import { Pageable, PaginatedResponse } from '@/common/pageable';
 import { formatDate } from '@/common/helpers';
 import { ReportsService } from '@/reports/reports.service';
 import { AuthService } from '@/auth/auth.service';
+import { StorageService } from '@/storage/storage.service';
 import { Action } from '@/common/enum/action.enum';
 
 @Injectable()
@@ -25,8 +33,11 @@ export class PaymentsService extends Pageable<Payment> {
   constructor(
     @InjectRepository(Payment)
     private readonly repository: Repository<Payment>,
+    private readonly configService: ConfigService,
     private readonly reportsService: ReportsService,
     private readonly authService: AuthService,
+    private readonly storageService: StorageService,
+    private readonly i18nService: I18nService,
     private readonly dataSource: DataSource,
   ) {
     super();
@@ -69,6 +80,29 @@ export class PaymentsService extends Pageable<Payment> {
         user: { id: user.id },
       });
     });
+  }
+
+  async uploadReceipt(
+    id: string,
+    file: Express.Multer.File,
+  ): Promise<UpdateResult> {
+    const folderId = this.configService.getOrThrow<string>(
+      'drive.payments_folder',
+    );
+
+    const fileId = await this.storageService.upload(file, id, folderId);
+
+    if (!fileId)
+      throw new UnprocessableEntityException(
+        this.i18nService.t('payments.unprocessableFile'),
+      );
+
+    return await this.repository.update(id, { fileId });
+  }
+
+  async findReceipt(id: string) {
+    const payment = await this.findPaymentReceipt(id);
+    return await this.storageService.find(payment.fileId!);
   }
 
   async findAll(
@@ -134,6 +168,7 @@ export class PaymentsService extends Pageable<Payment> {
         expenses: true,
         createdAt: true,
         closedAt: true,
+        fileId: true,
         group: { id: true, name: true },
         user: { id: true, firstName: true, lastName: true },
         payer: { id: true, firstName: true, lastName: true, email: true },
@@ -143,7 +178,8 @@ export class PaymentsService extends Pageable<Payment> {
       relations: { group: true, user: true, payer: true },
     });
 
-    if (!payment) throw new NotFoundException('Payment not found');
+    if (!payment)
+      throw new NotFoundException(this.i18nService.t('payments.notFound.one'));
 
     return payment;
   }
@@ -177,6 +213,14 @@ export class PaymentsService extends Pageable<Payment> {
 
       return await manager.softRemove(payment);
     });
+  }
+
+  async removeReceipt(id: string) {
+    const payment = await this.findPaymentReceipt(id);
+
+    await this.storageService.remove(payment.fileId!);
+
+    return this.repository.update(id, { fileId: null });
   }
 
   private async settleExpenses(
@@ -280,5 +324,16 @@ export class PaymentsService extends Pageable<Payment> {
   ): Promise<void> {
     const created = manager.create(Expense, expense);
     await manager.save(Expense, created);
+  }
+
+  private async findPaymentReceipt(id: string): Promise<Payment> {
+    const payment = await this.findOne(id);
+
+    if (!payment.fileId)
+      throw new NotFoundException(
+        this.i18nService.t('payments.notFound.receipt'),
+      );
+
+    return payment;
   }
 }

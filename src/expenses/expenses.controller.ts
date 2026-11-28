@@ -20,7 +20,7 @@ import { SummariesService } from '@/expenses/services/summaries.service';
 import { CreateExpenseDto } from '@/expenses/dto/create-expense.dto';
 import { ExpensesQueryDto } from '@/expenses/dto/expenses-query.dto';
 import { DetailsQueryDto } from '@/expenses/dto/details-query.dto';
-import { UploadFileDto } from '@/expenses/dto/upload-file.dto';
+import { UploadFileDto } from '@/common/dto/upload-file.dto';
 import { QueryDto } from '@/common/dto/query.dto';
 import { User } from '@/users/entities/user.entity';
 import { CurrentUser } from '@/decorator/user.decorator';

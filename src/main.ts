@@ -21,7 +21,16 @@ async function bootstrap() {
 
   app.enableCors({ origin });
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          'img-src': ["'self'", 'data:', 'blob:'],
+        },
+      },
+    }),
+  );
 
   app.useGlobalPipes(
     new I18nValidationPipe({
@@ -50,7 +59,7 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
-  registerBullBoard(app, ['mailer', 'notifier'], configService);
+  registerBullBoard(app, ['mailer', 'notifier', 'filer'], configService);
 
   await app.listen(configService.get<number>('port') ?? 3000);
 }

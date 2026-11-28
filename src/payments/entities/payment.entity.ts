@@ -37,6 +37,9 @@ export class Payment extends BaseEntity {
   @Column({ type: 'timestamptz' })
   closedAt: Date;
 
+  @Column({ type: 'varchar', nullable: true })
+  fileId: string | null;
+
   @ManyToOne(() => Group, (group) => group.payments)
   group: Group;
 
