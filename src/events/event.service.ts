@@ -11,19 +11,22 @@ import { MailerService } from '@/mailer/mailer.service';
 
 @Injectable()
 export class EventService {
+  private readonly isPrdEnv: boolean;
+
   constructor(
     private readonly mailerService: MailerService,
     private readonly notificationsService: NotificationsService,
     private readonly notifierService: NotifierService,
-    private readonly configService: ConfigService,
-  ) {}
+    configService: ConfigService,
+  ) {
+    this.isPrdEnv = configService.getOrThrow<boolean>('env.is_prd');
+  }
 
   async sendMail<T extends MailTemplate>(
     process: MailProcess,
     mailer: CreateMailer<T>,
   ) {
-    const isPrdEnv = this.configService.get<boolean>('env.is_prd');
-    if (isPrdEnv) await this.mailerService.send(process, mailer);
+    if (this.isPrdEnv) await this.mailerService.send(process, mailer);
   }
 
   async createNotification(
@@ -34,7 +37,7 @@ export class EventService {
   }
 
   async sendNotification(webhookUrl: string, payload: DiscordWebhookPayload) {
-    const isPrdEnv = this.configService.get<boolean>('env.is_prd');
-    if (isPrdEnv) await this.notifierService.sendDiscord(webhookUrl, payload);
+    if (this.isPrdEnv)
+      await this.notifierService.sendDiscord(webhookUrl, payload);
   }
 }
