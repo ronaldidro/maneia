@@ -1,26 +1,21 @@
 import { ConfigService } from '@nestjs/config';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { gmail_v1, google } from 'googleapis';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { CreateMailer } from '@/mailer/create-mailer';
 import { MailTemplate, MailTemplates } from '@/mailer/interfaces';
+import { GOOGLE_OAUTH_CLIENT } from '@/google/google.constants';
 
 @Injectable()
 export class GmailService {
   private readonly gmail: gmail_v1.Gmail;
 
-  constructor(private readonly configService: ConfigService) {
-    const oauth2Client = new google.auth.OAuth2({
-      client_id: this.configService.get<string>('mailer.client_id'),
-      client_secret: this.configService.get<string>('mailer.client_secret'),
-    });
-
-    oauth2Client.setCredentials({
-      refresh_token: this.configService.get<string>('mailer.refresh_token'),
-    });
-
+  constructor(
+    @Inject(GOOGLE_OAUTH_CLIENT) oauth2Client: gmail_v1.Options['auth'],
+    private readonly configService: ConfigService,
+  ) {
     this.gmail = google.gmail({ version: 'v1', auth: oauth2Client });
   }
 

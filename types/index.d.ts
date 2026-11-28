@@ -17,9 +17,10 @@ declare namespace NodeJS {
     QUEUE_USER: string;
     QUEUE_PASS: string;
     MAIL_SENDER: string;
-    MAIL_CLIENT_ID: string;
-    MAIL_CLIENT_SECRET: string;
-    MAIL_REFRESH_TOKEN: string;
+    PAYMENTS_FOLDER_ID: string;
+    GOOGLE_CLIENT_ID: string;
+    GOOGLE_CLIENT_SECRET: string;
+    GOOGLE_REFRESH_TOKEN: string;
     BOARD_USER: string;
     BOARD_PASS: string;
     TZ: string;

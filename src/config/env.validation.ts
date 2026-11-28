@@ -85,19 +85,23 @@ class EnvironmentVariables {
 
   @IsNotEmpty()
   @IsString()
+  GOOGLE_CLIENT_ID: string;
+
+  @IsNotEmpty()
+  @IsString()
+  GOOGLE_CLIENT_SECRET: string;
+
+  @IsNotEmpty()
+  @IsString()
+  GOOGLE_REFRESH_TOKEN: string;
+
+  @IsNotEmpty()
+  @IsString()
   MAIL_SENDER: string;
 
   @IsNotEmpty()
   @IsString()
-  MAIL_CLIENT_ID: string;
-
-  @IsNotEmpty()
-  @IsString()
-  MAIL_CLIENT_SECRET: string;
-
-  @IsNotEmpty()
-  @IsString()
-  MAIL_REFRESH_TOKEN: string;
+  PAYMENTS_FOLDER_ID: string;
 
   @IsNotEmpty()
   @IsString()

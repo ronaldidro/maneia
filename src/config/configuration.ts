@@ -26,11 +26,16 @@ export default () => ({
     user: process.env.QUEUE_USER,
     pass: process.env.QUEUE_PASS,
   },
+  google: {
+    client_id: process.env.GOOGLE_CLIENT_ID,
+    client_secret: process.env.GOOGLE_CLIENT_SECRET,
+    refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
+  },
   mailer: {
     sender: process.env.MAIL_SENDER,
-    client_id: process.env.MAIL_CLIENT_ID,
-    client_secret: process.env.MAIL_CLIENT_SECRET,
-    refresh_token: process.env.MAIL_REFRESH_TOKEN,
+  },
+  drive: {
+    payments_folder: process.env.PAYMENTS_FOLDER_ID,
   },
   board: {
     user: process.env.BOARD_USER,
