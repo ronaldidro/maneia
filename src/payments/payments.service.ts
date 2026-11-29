@@ -220,7 +220,7 @@ export class PaymentsService extends Pageable<Payment> {
 
     await this.storageService.remove(payment.fileId!);
 
-    return this.repository.update(id, { fileId: null });
+    return await this.repository.update(id, { fileId: null });
   }
 
   private async settleExpenses(

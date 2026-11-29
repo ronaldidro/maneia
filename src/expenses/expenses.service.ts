@@ -83,9 +83,16 @@ export class ExpensesService extends Pageable<Expense> {
 
     const result = await this.aiService.processFile(prompt, file);
 
-    const items = JSON.parse(result) as ExpenseProcessed[];
+    let items: ExpenseProcessed[] = [];
+    let hasErrors = false;
 
-    if (!items.length)
+    try {
+      items = JSON.parse(result) as ExpenseProcessed[];
+    } catch {
+      hasErrors = true;
+    }
+
+    if (!items.length || hasErrors)
       throw new UnprocessableEntityException(
         this.i18nService.t('expenses.unprocessableFile'),
       );
