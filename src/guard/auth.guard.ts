@@ -41,13 +41,18 @@ export class AuthGuard implements CanActivate {
     if (!token)
       throw new UnauthorizedException(this.i18nService.t('auth.tokenNotFound'));
 
+    const payload = await this.jwtService
+      .verifyAsync<AuthToken>(token)
+      .catch((error) => {
+        throw new UnauthorizedException(error);
+      });
+
     const withNotifications =
       this.reflector.getAllAndOverride<boolean>(WITH_NOTIFICATIONS_KEY, [
         context.getHandler(),
         context.getClass(),
       ]) || false;
 
-    const payload = await this.jwtService.verifyAsync<AuthToken>(token);
     const user = await this.usersService.findOne(payload.sub, {
       withNotifications,
       withPassword: true,
