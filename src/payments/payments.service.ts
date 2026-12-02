@@ -117,6 +117,7 @@ export class PaymentsService extends Pageable<Payment> {
         'payment.id',
         'payment.description',
         'payment.amount',
+        'payment.fileId',
         'payment.createdAt',
       ])
       .leftJoin('payment.user', 'user')

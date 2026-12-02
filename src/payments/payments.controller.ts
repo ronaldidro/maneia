@@ -11,7 +11,6 @@ import {
   UseInterceptors,
   UploadedFile,
   ParseFilePipeBuilder,
-  Patch,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes } from '@nestjs/swagger';
@@ -36,7 +35,7 @@ export class PaymentsController {
     return this.service.create(createPaymentDto, user);
   }
 
-  @Patch(':id/receipt')
+  @Post(':id/receipt')
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: UploadFileDto })
