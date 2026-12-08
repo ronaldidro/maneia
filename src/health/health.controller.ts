@@ -18,7 +18,7 @@ export class HealthController {
   @HealthCheck()
   check() {
     return this.health.check([
-      async () => this.db.pingCheck('database').withTimeout(3000),
+      async () => this.db.pingCheck('database').withTimeout(5000),
     ]);
   }
 }
