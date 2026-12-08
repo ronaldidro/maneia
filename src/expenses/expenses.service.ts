@@ -111,7 +111,7 @@ export class ExpensesService extends Pageable<Expense> {
   ): Promise<PaginatedResponse<Expense>> {
     const builder = this.buildQuery(query, user);
 
-    if (query.user) this.filterByDebtor(builder, query.user, user.id);
+    if (query.user) this.debtorFilter(builder, query.user, user.id);
 
     return await this.paginate(builder, query);
   }
@@ -148,7 +148,7 @@ export class ExpensesService extends Pageable<Expense> {
   ): Promise<Buffer<ArrayBufferLike>> {
     const builder = this.buildQuery(query, user);
 
-    if (query.user) this.filterByDebtor(builder, query.user, user.id);
+    if (query.user) this.debtorFilter(builder, query.user, user.id);
 
     const expenses = await builder.getMany();
 
@@ -173,7 +173,7 @@ export class ExpensesService extends Pageable<Expense> {
 
     const builder = this.buildQuery(query, user, 'destroy');
 
-    if (debtor) this.filterByDebtor(builder, debtor, user.id);
+    if (debtor) this.debtorFilter(builder, debtor, user.id, true);
 
     const expenses = await builder.getMany();
 
@@ -198,7 +198,7 @@ export class ExpensesService extends Pageable<Expense> {
     const detailsToRemove: ExpenseDetail[] = [];
 
     for (const expense of expenses) {
-      if (expense.details.length === 1 && !expense.splitted) {
+      if (expense.details.length === 1) {
         expensesToRemove.push(expense);
       } else {
         const detail = expense.details.find(
@@ -219,18 +219,18 @@ export class ExpensesService extends Pageable<Expense> {
     ]);
   }
 
-  private filterByDebtor(
+  private debtorFilter(
     builder: SelectQueryBuilder<Expense>,
     debtorId: string,
     userId: string,
+    withDetails: boolean = false,
   ): SelectQueryBuilder<Expense> {
-    if (debtorId !== userId) {
-      return builder
-        .andWhere('payer.id = :userId', { userId })
-        .andWhere('debtor.id = :debtorId', { debtorId });
-    } else {
-      return builder.andWhere('debtor.id = :debtorId', { debtorId: userId });
-    }
+    if (debtorId !== userId) builder.andWhere('payer.id = :userId', { userId });
+
+    if (withDetails)
+      return builder.andWhere(this.userDetailFilter('debtorId'), { debtorId });
+
+    return builder.andWhere('debtor.id = :debtorId', { debtorId });
   }
 
   private buildQuery(
@@ -266,15 +266,7 @@ export class ExpensesService extends Pageable<Expense> {
           new Brackets((qb) =>
             qb
               .where('payer.id = :userId', { userId: user.id })
-              .orWhere((qbr: SelectQueryBuilder<Expense>) => {
-                const sq = qbr
-                  .subQuery()
-                  .select('detail.expense_id')
-                  .from('expense-details', 'detail')
-                  .where('detail.user_id = :userId')
-                  .getQuery();
-                return `expense.id IN ${sq}`;
-              }),
+              .orWhere(this.userDetailFilter()),
           ),
         );
       }
@@ -297,5 +289,17 @@ export class ExpensesService extends Pageable<Expense> {
     builder.orderBy('expense.expensedAt', 'DESC');
 
     return builder;
+  }
+
+  private userDetailFilter(param: string = 'userId') {
+    return (qb: SelectQueryBuilder<Expense>) => {
+      const sq = qb
+        .subQuery()
+        .select('details.expense_id')
+        .from('expense-details', 'details')
+        .where(`details.user_id = :${param}`)
+        .getQuery();
+      return `expense.id IN ${sq}`;
+    };
   }
 }
