@@ -248,6 +248,7 @@ export class ExpensesService extends Pageable<Expense> {
         'expense.amount',
         'expense.splitted',
         'expense.expensedAt',
+        'expense.createdAt',
       ])
       .leftJoin('expense.user', 'payer')
       .addSelect(['payer.id', 'payer.firstName', 'payer.lastName'])
