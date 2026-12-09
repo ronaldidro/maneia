@@ -1,4 +1,4 @@
-import { IsDateString, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class QueryDto {
   @IsOptional()
@@ -6,11 +6,11 @@ export class QueryDto {
   search?: string;
 
   @IsOptional()
-  @IsString()
+  @IsUUID()
   group?: string;
 
   @IsOptional()
-  @IsString()
+  @IsUUID()
   user?: string;
 
   @IsOptional()

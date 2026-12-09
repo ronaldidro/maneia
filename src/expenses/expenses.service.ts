@@ -113,6 +113,8 @@ export class ExpensesService extends Pageable<Expense> {
 
     if (query.user) this.debtorFilter(builder, query.user, user.id);
 
+    builder.orderBy(`expense.${query.sortField}`, query.sortOrder);
+
     return await this.paginate(builder, query);
   }
 
