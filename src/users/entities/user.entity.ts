@@ -56,7 +56,7 @@ export class User extends BaseEntity {
 
   @Expose()
   get status(): string {
-    return this.deletedAt ? t('users.deleted') : t('users.active');
+    return this.deletedAt ? t('entities.deleted') : t('entities.active');
   }
 
   get isAdmin(): boolean {

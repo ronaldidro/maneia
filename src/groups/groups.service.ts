@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { I18nService } from '@nestjs/i18n';
-import { Repository } from 'typeorm';
+import { Repository, UpdateResult } from 'typeorm';
 import { CreateGroupDto } from '@/groups/dto/create-group.dto';
 import { UpdateGroupDto } from '@/groups/dto/update-group.dto';
 import { QueryDto } from '@/common/dto/query.dto';
@@ -40,32 +40,62 @@ export class GroupsService {
   async findAll(queryDto: QueryDto, user: User): Promise<Group[]> {
     const builder = this.repository
       .createQueryBuilder('group')
-      .select([
-        'group.id',
-        'group.name',
-        'group.discordWebhook',
-        'group.createdAt',
-      ])
       .leftJoin('group.user', 'owner')
-      .addSelect(['owner.id', 'owner.firstName', 'owner.lastName'])
-      .leftJoin('group.memberships', 'membership')
-      .addSelect(['membership.id', 'membership.budget'])
-      .leftJoin('membership.user', 'member')
-      .addSelect(['member.id', 'member.firstName', 'member.lastName'])
-      .loadRelationCountAndMap('group.members', 'group.memberships');
+      .loadRelationCountAndMap(
+        'group.members',
+        'group.memberships',
+        'membership',
+        (qb) => (user.isAdmin ? qb.withDeleted() : qb),
+      );
 
-    if (!user.isAdmin)
+    if (user.isAdmin) {
       builder
+        .withDeleted()
+        .leftJoinAndMapMany(
+          'group.memberships',
+          'memberships',
+          'membership',
+          'membership.group_id = group.id',
+        )
+        .leftJoinAndMapOne(
+          'membership.user',
+          'users',
+          'member',
+          'member.id = membership.user_id',
+        );
+    } else {
+      builder
+        .leftJoin('group.memberships', 'membership')
+        .leftJoin('membership.user', 'member')
         .where((qb) => {
           const sq = qb
             .subQuery()
-            .select('membership.group')
+            .select('membership.group_id')
             .from('memberships', 'membership')
-            .where('membership.user = :userId')
+            .where('membership.user_id = :userId')
             .getQuery();
           return `group.id IN ${sq}`;
         })
         .setParameter('userId', user.id);
+    }
+
+    builder.select([
+      'group.id',
+      'group.name',
+      'group.discordWebhook',
+      'group.createdAt',
+      'group.deletedAt',
+      'owner.id',
+      'owner.firstName',
+      'owner.lastName',
+      'membership.id',
+      'membership.budget',
+      'membership.createdAt',
+      'membership.deletedAt',
+      'member.id',
+      'member.firstName',
+      'member.lastName',
+    ]);
 
     if (queryDto.search)
       builder.andWhere('group.name ILIKE :search', {
@@ -77,7 +107,7 @@ export class GroupsService {
     return await builder.getMany();
   }
 
-  async findOne(id: string): Promise<Group> {
+  async findOne(id: string, user: User): Promise<Group> {
     const builder = this.repository
       .createQueryBuilder('group')
       .select(['group.id', 'group.name', 'group.discordWebhook'])
@@ -88,6 +118,8 @@ export class GroupsService {
       .leftJoin('membership.user', 'member')
       .addSelect(['member.id', 'member.firstName', 'member.lastName'])
       .where('group.id = :id', { id });
+
+    if (user.isAdmin) builder.withDeleted();
 
     const group = await builder.getOne();
 
@@ -102,7 +134,7 @@ export class GroupsService {
     updateGroupDto: UpdateGroupDto,
     user: User,
   ): Promise<Group> {
-    const group = await this.findOne(id);
+    const group = await this.findOne(id, user);
 
     this.authService.checkAbility(user, Action.Update, group);
 
@@ -126,10 +158,18 @@ export class GroupsService {
   }
 
   async remove(id: string, user: User): Promise<Group> {
-    const group = await this.findOne(id);
+    const group = await this.findOne(id, user);
 
     this.authService.checkAbility(user, Action.Delete, group);
 
     return await this.repository.softRemove(group); // softRemove apply soft deletes to entity and relations
+  }
+
+  async restore(id: string, user: User): Promise<UpdateResult> {
+    const group = await this.findOne(id, user);
+
+    this.authService.checkAbility(user, Action.Restore, group);
+
+    return await this.repository.restore(id);
   }
 }

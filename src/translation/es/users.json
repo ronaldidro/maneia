@@ -1,6 +1,4 @@
 {
   "notFound": "No se encontró usuario",
-  "invalidPassword": "Contraseña incorrecta",
-  "active": "Activo",
-  "deleted": "Eliminado"
+  "invalidPassword": "Contraseña incorrecta"
 }

@@ -1,4 +1,6 @@
+import { t } from '@nestjs/i18n';
 import { Column, Entity, ManyToOne, OneToMany } from 'typeorm';
+import { Expose } from 'class-transformer';
 import { BaseEntity } from '@/common/base.entity';
 import { Expense } from '@/expenses/entities/expense.entity';
 import { Membership } from '@/memberships/entities/membership.entity';
@@ -25,4 +27,9 @@ export class Group extends BaseEntity {
 
   @OneToMany(() => Payment, (payment) => payment.group)
   payments: Payment[];
+
+  @Expose()
+  get status(): string {
+    return this.deletedAt ? t('entities.deleted') : t('entities.active');
+  }
 }

@@ -6,16 +6,18 @@ import {
   Patch,
   Param,
   Delete,
-  ParseUUIDPipe,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { GroupsService } from '@/groups/groups.service';
 import { CreateGroupDto } from '@/groups/dto/create-group.dto';
 import { UpdateGroupDto } from '@/groups/dto/update-group.dto';
-import { CurrentUser } from '@/decorator/user.decorator';
 import { User } from '@/users/entities/user.entity';
+import { Roles } from '@/decorator/roles.decorator';
+import { CurrentUser } from '@/decorator/user.decorator';
 import { QueryDto } from '@/common/dto/query.dto';
+import { Role } from '@/common/enum/role.enum';
+import { I18nUuidPipe } from '@/pipes/i18n-uuid.pipe';
 
 @ApiBearerAuth()
 @Controller('groups')
@@ -33,13 +35,13 @@ export class GroupsController {
   }
 
   @Get(':id')
-  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.groupsService.findOne(id);
+  findOne(@Param('id', I18nUuidPipe) id: string, @CurrentUser() user: User) {
+    return this.groupsService.findOne(id, user);
   }
 
   @Patch(':id')
   update(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', I18nUuidPipe) id: string,
     @Body() updateGroupDto: UpdateGroupDto,
     @CurrentUser() user: User,
   ) {
@@ -47,10 +49,16 @@ export class GroupsController {
   }
 
   @Delete(':id')
-  remove(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentUser() user: User,
-  ) {
+  remove(@Param('id', I18nUuidPipe) id: string, @CurrentUser() user: User) {
     return this.groupsService.remove(id, user);
+  }
+
+  @Roles(Role.Admin)
+  @Patch(':id/restore')
+  restore(
+    @Param('id', I18nUuidPipe) id: string,
+    @CurrentUser() currentUser: User,
+  ) {
+    return this.groupsService.restore(id, currentUser);
   }
 }
