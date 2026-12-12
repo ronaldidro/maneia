@@ -1,27 +1,37 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Repository, UpdateResult } from 'typeorm';
+import { I18nService } from '@nestjs/i18n';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, UpdateResult } from 'typeorm';
+import { User } from '@/users/entities/user.entity';
 import { Membership } from '@/memberships/entities/membership.entity';
 import { UpdateMembershipDto } from '@/memberships/dto/update-membership.dto';
 import { MembershipSummaryDto } from '@/memberships/dto/membership-summary.dto';
 import { QueryDto } from '@/common/dto/query.dto';
 import { BaseService } from '@/common/base.service';
+import { Action } from '@/common/enum/action.enum';
+import { AuthService } from '@/auth/auth.service';
 
 @Injectable()
 export class MembershipsService extends BaseService<Membership> {
   constructor(
     @InjectRepository(Membership)
     private readonly repository: Repository<Membership>,
+    private readonly authService: AuthService,
+    private readonly i18nService: I18nService,
   ) {
     super(repository);
   }
 
-  async findOne(id: string): Promise<Membership> {
+  async findOne(id: string, user: User): Promise<Membership> {
     const membership = await this.repository.findOne({
       where: { id },
+      withDeleted: user.isAdmin,
     });
 
-    if (!membership) throw new NotFoundException('Membership not found');
+    if (!membership)
+      throw new NotFoundException(
+        this.i18nService.t('groups.membership.notFound'),
+      );
 
     return membership;
   }
@@ -29,12 +39,29 @@ export class MembershipsService extends BaseService<Membership> {
   async update(
     id: string,
     updateMembershipDto: UpdateMembershipDto,
+    user: User,
   ): Promise<UpdateResult> {
-    await this.findOne(id);
+    await this.findOne(id, user);
 
     return await this.repository.update(id, {
       budget: updateMembershipDto.budget?.toString() ?? null,
     });
+  }
+
+  async remove(id: string, user: User): Promise<UpdateResult> {
+    const membership = await this.findOne(id, user);
+
+    this.authService.checkAbility(user, Action.Delete, membership);
+
+    return await this.repository.softDelete(id);
+  }
+
+  async restore(id: string, user: User): Promise<UpdateResult> {
+    const membership = await this.findOne(id, user);
+
+    this.authService.checkAbility(user, Action.Restore, membership);
+
+    return await this.repository.restore(id);
   }
 
   summaries(

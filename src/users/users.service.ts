@@ -38,10 +38,8 @@ export class UsersService {
 
   async findAll(query: UsersQueryDto, user: User): Promise<User[]> {
     let where = {};
-    let withDeleted = false;
 
     if (query.role) where = { role: query.role };
-    if (user.isAdmin) withDeleted = true;
 
     return await this.repository.find({
       select: {
@@ -54,7 +52,7 @@ export class UsersService {
         deletedAt: true,
       },
       where,
-      withDeleted,
+      withDeleted: user.isAdmin,
       order: { createdAt: 'DESC' },
     });
   }

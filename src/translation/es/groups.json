@@ -2,5 +2,8 @@
   "notFound": {
     "all": "No se encontraron grupos",
     "one": "No se encontró grupo"
+  },
+  "membership": {
+    "notFound": "No se encontró membresía"
   }
 }

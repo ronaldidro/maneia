@@ -1,4 +1,6 @@
+import { t } from '@nestjs/i18n';
 import { Column, Entity, ManyToOne, Unique } from 'typeorm';
+import { Expose } from 'class-transformer';
 import { BaseEntity } from '@/common/base.entity';
 import { Group } from '@/groups/entities/group.entity';
 import { User } from '@/users/entities/user.entity';
@@ -16,4 +18,9 @@ export class Membership extends BaseEntity {
     orphanedRowAction: 'delete',
   })
   public group: Group;
+
+  @Expose()
+  get status(): string {
+    return this.deletedAt ? t('entities.deleted') : t('entities.active');
+  }
 }

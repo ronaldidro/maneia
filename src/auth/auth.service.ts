@@ -23,10 +23,12 @@ import { Group } from '@/groups/entities/group.entity';
 import { Expense } from '@/expenses/entities/expense.entity';
 import { Payment } from '@/payments/entities/payment.entity';
 import { Notification } from '@/notifications/entities/notification.entity';
+import { Membership } from '@/memberships/entities/membership.entity';
 
 type Subjects =
   | InferSubjects<
       | typeof Group
+      | typeof Membership
       | typeof User
       | typeof Expense
       | typeof Payment
